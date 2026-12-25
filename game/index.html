@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Embervale — an open-world adventure</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ff9c46'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:#10131f;font-family:Georgia,'Times New Roman',serif;color:#fff8e7}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{background:rgba(24,20,16,.72);border:1px solid rgba(255,214,140,.55);border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.35);backdrop-filter:blur(3px)}
+#hud{position:absolute;inset:0;pointer-events:none}
+#compass{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:340px;height:34px;overflow:hidden;text-align:center}
+#compassStrip{position:absolute;top:4px;left:0;white-space:nowrap;font-size:17px;letter-spacing:2px;color:#ffe9b8}
+#compassNeedle{position:absolute;left:50%;top:0;width:2px;height:34px;background:#ffb84d}
+#minimapWrap{position:absolute;top:12px;right:14px;width:168px;padding:6px;text-align:center}
+#minimap{display:block;width:154px;height:154px;border-radius:50%;border:2px solid rgba(255,214,140,.7);margin:0 auto}
+#clock{font-size:13px;margin-top:4px;color:#ffe9b8}
+#quest{position:absolute;top:212px;right:14px;width:250px;padding:10px 12px}
+#quest h3{font-size:13px;letter-spacing:2px;color:#ffcf7d;text-transform:uppercase}
+#questTitle{font-size:19px;margin:2px 0}#questText{font-size:14px;line-height:1.35;color:#fff3d6}
+#questDist{font-size:13px;color:#ffd27d;margin-top:3px}
+#vitals{position:absolute;left:16px;bottom:16px;width:300px;padding:11px 13px}
+#heroName{font-size:18px}#heroName span{color:#ffcf7d;font-size:14px}
+.bar{height:13px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.35);border-radius:7px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;transition:width .18s}
+#hpFill{background:linear-gradient(90deg,#d93b3b,#ff7a5c)}#mpFill{background:linear-gradient(90deg,#3567d9,#62c7ff)}
+#xpFill{background:linear-gradient(90deg,#8a5cff,#e3b3ff)}#stFill{background:linear-gradient(90deg,#3fae5a,#b7e26b)}
+#vitals small{font-size:12px;color:#ffe9b8}
+#hotbar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
+.slot{width:58px;height:52px;border:1px solid rgba(255,214,140,.6);border-radius:9px;background:rgba(0,0,0,.35);text-align:center;font-size:11px;padding-top:4px}
+.slot b{display:block;font-size:19px}.slot.sel{outline:2px solid #ffb84d;background:rgba(120,70,10,.55)}
+#region{position:absolute;top:64px;left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .6s;text-shadow:0 2px 12px #000}
+#region h2{font-size:38px;letter-spacing:4px}#region p{font-size:15px;color:#ffe9b8;letter-spacing:2px}
+#toast{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);padding:9px 18px;font-size:17px;opacity:0;transition:opacity .3s;white-space:nowrap}
+#prompt{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);padding:7px 14px;font-size:16px;display:none}
+#bossBar{position:absolute;top:56px;left:50%;transform:translateX(-50%);width:560px;padding:8px 14px 11px;text-align:center;display:none}
+#bossName{font-size:20px;letter-spacing:2px;color:#ffd9c9}.bar.boss{height:16px}#bossFill{background:linear-gradient(90deg,#7d1020,#ff4655)}
+#eventBanner{position:absolute;top:120px;left:16px;width:262px;padding:10px 12px;display:none}
+#eventBanner h3{color:#9fe8ff;font-size:14px;letter-spacing:2px}#eventBanner p{font-size:15px;line-height:1.35}
+#dialogue{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);width:640px;max-width:92vw;padding:14px 18px;display:none;pointer-events:auto}
+#dlgName{color:#ffcf7d;font-size:18px}#dlgText{font-size:18px;line-height:1.45;margin:4px 0 8px}
+.dlgBtn{pointer-events:auto;background:#5a3a14;color:#fff3d6;border:1px solid #ffcf7d;border-radius:8px;padding:6px 14px;font-family:inherit;font-size:15px;cursor:pointer;margin-right:8px}
+.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,10,18,.55);pointer-events:auto}
+.card{width:min(880px,94vw);max-height:92vh;overflow:auto;padding:26px 30px}
+.card h1{font-size:52px;letter-spacing:5px;color:#ffe2a0;text-shadow:0 3px 18px rgba(255,150,40,.5)}
+.card h2{font-size:30px;color:#ffe2a0;margin-bottom:10px}.card p{font-size:17px;line-height:1.5;margin:8px 0}
+.bigBtn{pointer-events:auto;display:inline-block;background:linear-gradient(180deg,#b96a1e,#7d4210);color:#fff8e7;border:1px solid #ffd27d;border-radius:11px;padding:12px 30px;font-family:inherit;font-size:20px;cursor:pointer;margin:10px 10px 4px 0}
+.bigBtn:hover{filter:brightness(1.15)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;font-size:15px;margin-top:8px}.keys b{color:#ffcf7d}
+#mapCanvas{display:block;margin:0 auto;border:2px solid rgba(255,214,140,.7);border-radius:10px;max-width:100%}
+.legend{font-size:14px;text-align:center;margin-top:8px;color:#ffe9b8}
+.journalGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.journalGrid h3{color:#ffcf7d;margin-bottom:5px}
+.journalGrid li{margin-left:18px;font-size:15px;line-height:1.45}.done{color:#a8e6a1}
+#fishBar{position:absolute;bottom:210px;left:50%;transform:translateX(-50%);width:420px;padding:10px 14px;display:none;text-align:center}
+#fishTrack{position:relative;height:18px;background:rgba(0,0,0,.6);border-radius:9px;overflow:hidden;margin-top:6px}
+#fishZone{position:absolute;top:0;height:100%;background:rgba(90,220,120,.75)}#fishMark{position:absolute;top:0;width:5px;height:100%;background:#fff}
+#touch{position:absolute;inset:auto 0 0 0;height:190px;display:none;pointer-events:none}
+.tbtn{position:absolute;width:62px;height:62px;border-radius:50%;background:rgba(20,16,12,.55);border:1px solid rgba(255,214,140,.7);color:#ffe9b8;font-size:13px;pointer-events:auto}
+#stick{left:24px;bottom:96px;width:104px;height:104px}#stickKnob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:rgba(255,214,140,.65)}
+@media(pointer:coarse){#touch{display:block}#hotbar{bottom:118px}#vitals{bottom:118px;width:230px}#quest{display:none}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="hud">
+ <div id="compass" class="panel"><div id="compassStrip"></div><div id="compassNeedle"></div></div>
+ <div id="bossBar" class="panel"><div id="bossName"></div><div class="bar boss"><i id="bossFill"></i></div></div>
+ <div id="region"><h2 id="regionName"></h2><p id="regionSub"></p></div>
+ <div id="minimapWrap" class="panel"><canvas id="minimap" width="308" height="308"></canvas><div id="clock"></div></div>
+ <div id="quest" class="panel"><h3>Main Quest</h3><div id="questTitle"></div><div id="questText"></div><div id="questDist"></div></div>
+ <div id="eventBanner" class="panel"><h3 id="eventKind"></h3><p id="eventText"></p></div>
+ <div id="vitals" class="panel"><div id="heroName">Rowan of Embervale <span id="lvl"></span></div>
+  <div class="bar"><i id="hpFill"></i></div><small id="hpText"></small>
+  <div class="bar"><i id="mpFill"></i></div><small id="mpText"></small>
+  <div class="bar"><i id="stFill"></i></div><small id="goldText"></small>
+  <div class="bar"><i id="xpFill"></i></div><small id="xpText"></small></div>
+ <div id="hotbar" class="panel"></div>
+ <div id="prompt" class="panel"></div><div id="toast" class="panel"></div>
+ <div id="fishBar" class="panel"><div id="fishMsg">Press F in the green!</div><div id="fishTrack"><div id="fishZone"></div><div id="fishMark"></div></div></div>
+ <div id="dialogue" class="panel"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgBtns"></div></div>
+</div>
+<div id="title" class="overlay"><div class="card panel" style="text-align:center">
+ <h1>EMBERVALE</h1><p>A living open world: ride the vale, fish Mirror Lake, craft at campfires,<br>
+ chase meteor showers, defend the village — and face the Ashen Colossus.</p>
+ <button class="bigBtn" id="startBtn">Begin the journey</button>
+ <button class="bigBtn" id="continueBtn">Continue</button>
+ <button class="bigBtn" id="helpBtn">How to play</button>
+ <p style="font-size:14px;color:#ffe9b8">WASD move · mouse drag camera · E talk / ride · J sword · K fireball · L bow · M map · C craft · P photo</p>
+</div></div>
+<div id="help" class="overlay"><div class="card panel"><h2>How to play</h2>
+ <div class="keys">
+ <div><b>W A S D</b> move / steer mount &amp; boat</div><div><b>Mouse drag / Q R</b> orbit camera, wheel zoom</div>
+ <div><b>Shift</b> sprint · <b>Space</b> jump, hold to glide</div><div><b>E</b> talk, ride horse, row boat, fish, loot</div>
+ <div><b>J / click</b> sword combo</div><div><b>K</b> fireball · <b>L</b> bow &amp; arrows</div>
+ <div><b>Ctrl / double-tap A,D</b> dodge roll</div><div><b>1–5</b> hotbar: potion, food, torch…</div>
+ <div><b>M</b> world map (fog lifts as you explore)</div><div><b>C</b> crafting at any campfire or anvil</div>
+ <div><b>Tab / I</b> journal: quests, factions, honours</div><div><b>P</b> photo mode (H hides HUD, Enter saves)</div>
+ <div><b>F</b> fish / reel in at the dock</div><div><b>Esc</b> pause · progress saves automatically</div></div>
+ <p>Follow the gold marker. Talk to Elder Maren in the village to begin. Events strike without warning — a meteor shower, a caravan in trouble, raiders at dusk. Your reputation with the Village, the Forest Wardens and the Ember Guild opens new rewards.</p>
+ <button class="bigBtn" id="helpClose">Back</button></div></div>
+<div id="pause" class="overlay"><div class="card panel" style="text-align:center"><h2>Paused</h2>
+ <p id="pauseStats"></p><button class="bigBtn" id="resumeBtn">Resume</button>
+ <button class="bigBtn" id="saveBtn">Save now</button><button class="bigBtn" id="newBtn">New game</button></div></div>
+<div id="death" class="overlay"><div class="card panel" style="text-align:center"><h2>The vale claims another…</h2>
+ <p>You wake at the village shrine. The Colossus still waits.</p>
+ <button class="bigBtn" id="reviveBtn">Rise again</button></div></div>
+<div id="mapOverlay" class="overlay"><div class="card panel"><h2 style="text-align:center">Map of Embervale</h2>
+ <canvas id="mapCanvas" width="720" height="500"></canvas>
+ <div class="legend">◆ you &nbsp; ★ quest &nbsp; ⌂ village &nbsp; ♜ ruins &nbsp; ✦ landmark &nbsp; ⚓ dock &nbsp; — roads &nbsp;·&nbsp; M / Esc to close</div></div></div>
+<div id="journal" class="overlay"><div class="card panel"><h2>Journal</h2><div class="journalGrid" id="journalGrid"></div>
+ <button class="bigBtn" id="journalClose">Close</button></div></div>
+<div id="craft" class="overlay"><div class="card panel"><h2>Crafting</h2><p id="craftMats"></p><div id="craftList"></div>
+ <button class="bigBtn" id="craftClose">Close</button></div></div>
+<div id="touch"><div class="tbtn" id="stick"><div id="stickKnob"></div></div>
+ <button class="tbtn" data-k="atk" style="right:24px;bottom:150px">Sword</button>
+ <button class="tbtn" data-k="use" style="right:100px;bottom:96px">Use</button>
+ <button class="tbtn" data-k="jump" style="right:24px;bottom:70px">Jump</button>
+ <button class="tbtn" data-k="magic" style="right:176px;bottom:150px">Fire</button></div>
+<script type="module" src="src/main.js"></script>
+</body></html>
